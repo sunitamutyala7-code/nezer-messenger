@@ -12,6 +12,7 @@ const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+console.log("Supabase connected:", !!db);
 
 // ELEMENTS
 const authScreen = document.getElementById("authScreen");

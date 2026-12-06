@@ -1,192 +1,487 @@
 
+/* =========================================
+   NEZER MESSENGER
+   Supabase authentication + demo chat UI
+========================================= */
+
+// SUPABASE CONNECTION
+const SUPABASE_URL = "https://cwexungqtmwhstybplnn.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_bjQBt-UWcqEhFQxZvHzyl";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// ELEMENTS
+const authScreen = document.getElementById("authScreen");
+const messenger = document.getElementById("messenger");
+const authForm = document.getElementById("authForm");
+const authTitle = document.getElementById("authTitle");
+const authSubtitle = document.getElementById("authSubtitle");
+const authSubmit = document.getElementById("authSubmit");
+const authMessage = document.getElementById("authMessage");
+const toggleAuth = document.getElementById("toggleAuth");
+const nameField = document.getElementById("nameField");
+const displayName = document.getElementById("displayName");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+
+let signupMode = true;
+let currentUser = null;
+let activeChatId = null;
+let currentFilter = "all";
+
+// DEMO CONVERSATIONS
+// These are sample contacts, not registered Nezer users.
 const chats = [
- {
-  id:1,name:"Ava Bennett",initial:"A",color:"",
-  status:"Online now",time:"now",preview:"That sounds like a plan ✨",
-  unread:2,group:false,
-  msg:[
-   ["in","Hey! Have you checked the photos I sent?","10:42 AM"],
-   ["out","Just checked them — they look amazing!","10:44 AM"],
-   ["in","We should visit that café this weekend.","10:45 AM"],
-   ["out","Definitely! Let's plan it.","10:47 AM"]
-  ]
- },
- {
-  id:2,name:"Noah Williams",initial:"N",color:"green",
-  status:"Online now",time:"2m",preview:"Haha, exactly 😂",
-  unread:0,group:false,
-  msg:[
-   ["in","Did you see the new update?","9:20 AM"],
-   ["out","Not yet, what changed?","9:21 AM"],
-   ["in","The new design is much cleaner!","9:22 AM"]
-  ]
- },
- {
-  id:3,name:"The Weekend Crew",initial:"W",color:"orange",
-  status:"4 members",time:"18m",
-  preview:"Mia: Saturday works for everyone",
-  unread:3,group:true,
-  msg:[
-   ["in","Mia: Saturday works for everyone 🎉","9:05 AM"],
-   ["in","Leo: Count me in!","9:08 AM"],
-   ["out","Perfect, I will be there.","9:10 AM"]
-  ]
- },
- {
-  id:4,name:"Mia Chen",initial:"M",color:"pink",
-  status:"Last seen recently",time:"1h",
-  preview:"Sent you a little reminder",
-  unread:0,group:false,
-  msg:[["in","Sent you a little reminder 💜","Yesterday"]]
- },
- {
-  id:5,name:"Ethan Brooks",initial:"E",color:"blue",
-  status:"Online now",time:"3h",
-  preview:"Thanks for sharing!",
-  unread:0,group:false,
-  msg:[["in","Thanks for sharing!","Yesterday"]]
- }
+  {
+    id: 1,
+    name: "Ava Bennett",
+    message: "Hey! How are you?",
+    time: "10:30",
+    avatar: "A",
+    group: false,
+    unread: true,
+    messages: [
+      { text: "Hey! How are you?", mine: false },
+      { text: "I'm doing great!", mine: true }
+    ]
+  },
+  {
+    id: 2,
+    name: "Noah Williams",
+    message: "See you tomorrow!",
+    time: "09:45",
+    avatar: "N",
+    group: false,
+    unread: false,
+    messages: [
+      { text: "Are we meeting tomorrow?", mine: false },
+      { text: "Yes, see you tomorrow!", mine: true }
+    ]
+  },
+  {
+    id: 3,
+    name: "The Weekend Crew",
+    message: "Let's plan something!",
+    time: "Yesterday",
+    avatar: "W",
+    group: true,
+    unread: true,
+    messages: [
+      { text: "Let's plan something!", mine: false }
+    ]
+  },
+  {
+    id: 4,
+    name: "Mia Chen",
+    message: "Thanks for your help!",
+    time: "Yesterday",
+    avatar: "M",
+    group: false,
+    unread: false,
+    messages: [
+      { text: "Thanks for your help!", mine: false }
+    ]
+  },
+  {
+    id: 5,
+    name: "Ethan Brooks",
+    message: "That sounds amazing.",
+    time: "Mon",
+    avatar: "E",
+    group: false,
+    unread: false,
+    messages: [
+      { text: "That sounds amazing.", mine: false }
+    ]
+  }
 ];
 
-let active = 1;
-let filter = "all";
+// AUTH MODE
+function setAuthMode(isSignup) {
+  signupMode = isSignup;
 
-const $ = id => document.getElementById(id);
+  authTitle.textContent = signupMode
+    ? "Welcome to Nezer"
+    : "Welcome back";
 
-function notify(message) {
- const toast = $("toast");
- toast.textContent = message;
- toast.classList.add("show");
- setTimeout(() => toast.classList.remove("show"), 2200);
+  authSubtitle.textContent = signupMode
+    ? "Create your account and connect with everyone."
+    : "Log in to continue your conversations.";
+
+  authSubmit.textContent = signupMode
+    ? "Create account"
+    : "Log in";
+
+  toggleAuth.textContent = signupMode
+    ? "Already have an account? Log in"
+    : "New to Nezer? Create account";
+
+  nameField.classList.toggle("hidden", !signupMode);
+  displayName.required = signupMode;
+
+  passwordInput.autocomplete = signupMode
+    ? "new-password"
+    : "current-password";
+
+  authMessage.textContent = "";
 }
 
-function drawContacts() {
- const query = $("search").value.toLowerCase();
- $("contacts").innerHTML = "";
-
- chats.filter(c =>
-  (c.name.toLowerCase().includes(query) ||
-   c.preview.toLowerCase().includes(query)) &&
-  (filter === "all" ||
-   (filter === "unread" && c.unread) ||
-   (filter === "groups" && c.group))
- ).forEach(c => {
-  const item = document.createElement("div");
-  item.className = "contact" + (c.id === active ? " active" : "");
-
-  item.innerHTML = `
-   <div class="avatar ${c.color}">
-    ${c.initial}
-    ${c.status === "Online now" ? '<i class="online-dot"></i>' : ""}
-   </div>
-   <div class="contact-main">
-    <div class="contact-top">
-     <strong>${c.name}</strong>
-     <span class="time">${c.time}</span>
-    </div>
-    <div class="preview">${c.preview}</div>
-   </div>
-   ${c.unread ? `<span class="unread">${c.unread}</span>` : ""}
-  `;
-
-  item.onclick = () => selectChat(c.id);
-  $("contacts").appendChild(item);
- });
-}
-
-function selectChat(id) {
- active = id;
-
- const c = chats.find(x => x.id === id);
- c.unread = 0;
-
- $("headName").textContent = c.name;
- $("headStatus").innerHTML =
-  `<i class="fa-solid fa-circle" style="font-size:7px;margin-right:5px"></i>${c.status}`;
-
- $("headAvatar").className = "avatar " + c.color;
- $("headAvatar").innerHTML = c.initial +
-  (c.status === "Online now" ? '<i class="online-dot"></i>' : "");
-
- drawMessages();
- drawContacts();
-
- $("app").classList.add("chat-open");
-}
-
-function drawMessages() {
- const c = chats.find(x => x.id === active);
- $("messages").innerHTML = '<div class="date-pill">TODAY</div>';
-
- c.msg.forEach(m => addBubble(m[0], m[1], m[2]));
- $("messages").scrollTop = $("messages").scrollHeight;
-}
-
-function addBubble(type, text, time) {
- const wrapper = document.createElement("div");
- wrapper.className = "msg " + type;
-
- const bubble = document.createElement("div");
- bubble.className = "bubble";
- bubble.textContent = text;
-
- const stamp = document.createElement("span");
- stamp.className = "stamp";
- stamp.textContent = time + (type === "out" ? " · ✓✓" : "");
-
- wrapper.append(bubble, stamp);
- $("messages").appendChild(wrapper);
-}
-
-$("form").addEventListener("submit", event => {
- event.preventDefault();
-
- const input = $("message");
- const value = input.value.trim();
-
- if (!value) return;
-
- const c = chats.find(x => x.id === active);
-
- const time = new Date().toLocaleTimeString([], {
-  hour:"2-digit",
-  minute:"2-digit"
- });
-
- c.msg.push(["out", value, time]);
- c.preview = value;
- c.time = "now";
-
- addBubble("out", value, time);
-
- input.value = "";
- $("messages").scrollTop = $("messages").scrollHeight;
-
- drawContacts();
+toggleAuth.addEventListener("click", () => {
+  setAuthMode(!signupMode);
 });
 
-$("search").addEventListener("input", drawContacts);
+// REGISTER AND LOGIN
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
 
-document.querySelectorAll(".tab").forEach(button => {
- button.addEventListener("click", () => {
-  document.querySelectorAll(".tab").forEach(b =>
-   b.classList.remove("active")
-  );
+  authSubmit.disabled = true;
+  authMessage.textContent = "Please wait...";
 
-  button.classList.add("active");
-  filter = button.dataset.filter;
-  drawContacts();
- });
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  try {
+    if (signupMode) {
+      const name = displayName.value.trim();
+
+      if (!name) {
+        throw new Error("Please enter your name.");
+      }
+
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            display_name: name
+          },
+          emailRedirectTo:
+            "https://sunitamutayala7-code.github.io/nezer-messenger/"
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.session) {
+        showToast("Your account was created!");
+        await loadUser();
+      } else {
+        authMessage.textContent =
+          "Account created! Check your email and confirm your account before logging in.";
+      }
+
+    } else {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      currentUser = data.user;
+      await loadUser();
+      showToast("Welcome back to Nezer!");
+    }
+
+  } catch (error) {
+    authMessage.textContent = error.message;
+  } finally {
+    authSubmit.disabled = false;
+  }
 });
 
-$("back").addEventListener("click", () => {
- $("app").classList.remove("chat-open");
+// LOAD PROFILE AND SHOW APP
+async function loadUser() {
+  const { data: sessionData, error: sessionError } =
+    await db.auth.getSession();
+
+  if (sessionError) {
+    authMessage.textContent = sessionError.message;
+    return;
+  }
+
+  const user = sessionData.session?.user;
+
+  if (!user) {
+    showAuth();
+    return;
+  }
+
+  currentUser = user;
+
+  const name =
+    user.user_metadata?.display_name ||
+    user.email?.split("@")[0] ||
+    "Nezer user";
+
+  document.getElementById("myName").textContent = name;
+  document.getElementById("myEmail").textContent = user.email || "";
+  document.getElementById("myAvatar").textContent =
+    name.charAt(0).toUpperCase();
+
+  authScreen.classList.add("hidden");
+  messenger.classList.remove("hidden");
+
+  renderChats();
+}
+
+// SHOW AUTH SCREEN
+function showAuth() {
+  currentUser = null;
+  messenger.classList.add("hidden");
+  authScreen.classList.remove("hidden");
+}
+
+// LOGOUT
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    showToast(error.message);
+    return;
+  }
+
+  showAuth();
+  setAuthMode(false);
+  authForm.reset();
+  showToast("You have logged out.");
+}
+
+document.getElementById("logoutButton")
+  .addEventListener("click", logout);
+
+document.getElementById("footerLogout")
+  .addEventListener("click", logout);
+
+// PROFILE BUTTON
+document.getElementById("profileButton")
+  .addEventListener("click", () => {
+    if (!currentUser) return;
+
+    const name =
+      currentUser.user_metadata?.display_name || "Nezer user";
+
+    showToast("Signed in as " + name);
+  });
+
+// RENDER CHAT LIST
+function renderChats() {
+  const list = document.getElementById("chatList");
+  const search = document.getElementById("searchInput")
+    .value.toLowerCase();
+
+  list.innerHTML = "";
+
+  const filtered = chats.filter(chat => {
+    const matchesSearch =
+      chat.name.toLowerCase().includes(search);
+
+    const matchesFilter =
+      currentFilter === "all" ||
+      (currentFilter === "unread" && chat.unread) ||
+      (currentFilter === "groups" && chat.group);
+
+    return matchesSearch && matchesFilter;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML =
+      '<p style="padding:20px;color:#8994ae;font-size:12px;">No conversations found.</p>';
+    return;
+  }
+
+  filtered.forEach(chat => {
+    const item = document.createElement("div");
+
+    item.className =
+      "chat-item" + (chat.id === activeChatId ? " active" : "");
+
+    item.innerHTML = `
+      <div class="avatar">${escapeHTML(chat.avatar)}</div>
+      <div class="chat-info">
+        <strong>${escapeHTML(chat.name)}</strong>
+        <span>${escapeHTML(chat.message)}</span>
+      </div>
+      <div class="chat-time">${escapeHTML(chat.time)}</div>
+    `;
+
+    item.addEventListener("click", () => {
+      openChat(chat.id);
+    });
+
+    list.appendChild(item);
+  });
+}
+
+// OPEN CONVERSATION
+function openChat(id) {
+  activeChatId = id;
+
+  const chat = chats.find(item => item.id === id);
+
+  if (!chat) return;
+
+  chat.unread = false;
+
+  document.getElementById("activeName").textContent = chat.name;
+  document.getElementById("activeAvatar").textContent = chat.avatar;
+  document.getElementById("activeStatus").textContent =
+    "Demo conversation";
+
+  document.getElementById("messageInput").disabled = false;
+  document.getElementById("sendButton").disabled = false;
+
+  messenger.classList.add("mobile-chat-open");
+
+  renderMessages();
+  renderChats();
+}
+
+// RENDER MESSAGES
+function renderMessages() {
+  const chat = chats.find(item => item.id === activeChatId);
+  const container = document.getElementById("messages");
+
+  if (!chat) return;
+
+  container.innerHTML = "";
+
+  chat.messages.forEach(message => {
+    const row = document.createElement("div");
+
+    row.className =
+      "message-row" + (message.mine ? " mine" : "");
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    const text = document.createElement("span");
+    text.textContent = message.text;
+
+    const time = document.createElement("small");
+    time.textContent = message.time || "Just now";
+
+    bubble.appendChild(text);
+    bubble.appendChild(time);
+    row.appendChild(bubble);
+    container.appendChild(row);
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+// SEND DEMO MESSAGE
+document.getElementById("messageForm")
+  .addEventListener("submit", event => {
+    event.preventDefault();
+
+    const input = document.getElementById("messageInput");
+    const text = input.value.trim();
+
+    if (!text || !activeChatId) return;
+
+    const chat = chats.find(item => item.id === activeChatId);
+
+    if (!chat) return;
+
+    chat.messages.push({
+      text,
+      mine: true,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit"
+      })
+    });
+
+    chat.message = text;
+    chat.time = "Now";
+
+    input.value = "";
+
+    renderMessages();
+    renderChats();
+  });
+
+// SEARCH
+document.getElementById("searchInput")
+  .addEventListener("input", renderChats);
+
+// FILTERS
+document.querySelectorAll(".filter").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".filter").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+    currentFilter = button.dataset.filter;
+
+    renderChats();
+  });
 });
 
-$("emoji").addEventListener("click", () => {
- $("message").value += " 😊";
- $("message").focus();
+// SAFE TEXT DISPLAY
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[character]);
+}
+
+// TOAST
+let toastTimer;
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimer);
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3000);
+}
+
+// AUTH STATE
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT") {
+    showAuth();
+  }
+
+  if (event === "SIGNED_IN" && session?.user) {
+    currentUser = session.user;
+    loadUser();
+  }
 });
 
-drawContacts();
-selectChat(1);
+// INITIAL STARTUP
+async function startNezer() {
+  setAuthMode(true);
+
+  try {
+    const { data, error } = await db.auth.getSession();
+
+    if (error) throw error;
+
+    if (data.session) {
+      await loadUser();
+    } else {
+      showAuth();
+    }
+  } catch (error) {
+    showAuth();
+    authMessage.textContent =
+      "Could not connect to Nezer: " + error.message;
+  }
+}
+
+startNezer();

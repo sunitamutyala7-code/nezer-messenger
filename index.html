@@ -2,102 +2,171 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nezer Messenger</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d1b">
+  <title>Nezer Messenger</title>
+
+  <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="app" id="app">
+  <!-- AUTHENTICATION -->
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand auth-brand">
+        <div class="brand-icon"><i class="fa-solid fa-comments"></i></div>
+        <span>nezer</span>
+      </div>
 
-<nav class="rail">
- <div class="logo">N</div>
- <button class="rail-btn active"><i class="fa-solid fa-comments"></i></button>
- <button class="rail-btn"><i class="fa-solid fa-users"></i></button>
- <button class="rail-btn"><i class="fa-solid fa-phone"></i></button>
- <div class="rail-spacer"></div>
- <button class="rail-btn"><i class="fa-solid fa-gear"></i></button>
-</nav>
+      <h1 id="authTitle">Welcome to Nezer</h1>
+      <p id="authSubtitle">Connect with people who matter.</p>
 
-<aside class="sidebar">
- <div class="side-head">
-  <div class="brandline">
-   <div class="brand">nezer<span>.</span></div>
-   <button class="icon"><i class="fa-solid fa-pen-to-square"></i></button>
-  </div>
-  <div class="tagline">A little closer, wherever you are.</div>
-  <div class="search">
-   <input id="search" placeholder="Search conversations">
-  </div>
- </div>
+      <form id="authForm">
+        <div class="field" id="nameField">
+          <label for="displayName">Your name</label>
+          <input id="displayName" type="text"
+            placeholder="Enter your name" autocomplete="name">
+        </div>
 
- <div class="tabs">
-  <button class="tab active" data-filter="all">All chats</button>
-  <button class="tab" data-filter="unread">Unread</button>
-  <button class="tab" data-filter="groups">Groups</button>
- </div>
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" type="email"
+            placeholder="you@example.com" autocomplete="email" required>
+        </div>
 
- <div class="label">YOUR CONVERSATIONS</div>
- <div class="contact-list" id="contacts"></div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password"
+            placeholder="At least 6 characters"
+            minlength="6" autocomplete="current-password" required>
+        </div>
 
- <div class="me">
-  <div class="avatar pink">Y</div>
-  <div class="me-info">
-   <b>Your profile</b>
-   <small>Demo account</small>
-  </div>
-  <button class="icon"><i class="fa-solid fa-gear"></i></button>
- </div>
-</aside>
+        <button id="authSubmit" class="primary-btn" type="submit">
+          Create account
+        </button>
+      </form>
 
-<main class="conversation">
- <header class="chat-head">
-  <button class="tool-btn mobile-back" id="back">
-   <i class="fa-solid fa-arrow-left"></i>
-  </button>
+      <p id="authMessage" class="auth-message" role="status"></p>
 
-  <div class="avatar" id="headAvatar">A</div>
+      <button id="toggleAuth" class="text-btn" type="button">
+        Already have an account? Log in
+      </button>
+    </div>
+  </section>
 
-  <div class="chat-person">
-   <b id="headName">Ava Bennett</b>
-   <small id="headStatus">Online now</small>
-  </div>
+  <!-- MAIN MESSENGER -->
+  <main id="messenger" class="app hidden">
 
-  <div class="head-actions">
-   <button title="Voice call"><i class="fa-solid fa-phone"></i></button>
-   <button title="Video call"><i class="fa-solid fa-video"></i></button>
-   <button title="More"><i class="fa-solid fa-ellipsis-vertical"></i></button>
-  </div>
- </header>
+    <aside class="rail">
+      <div class="brand rail-brand">
+        <div class="brand-icon"><i class="fa-solid fa-comments"></i></div>
+      </div>
+      <button class="rail-btn active" title="Messages">
+        <i class="fa-solid fa-message"></i>
+      </button>
+      <button class="rail-btn" title="Contacts">
+        <i class="fa-solid fa-users"></i>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" id="profileButton" title="Profile">
+        <i class="fa-solid fa-user"></i>
+      </button>
+      <button class="rail-btn" id="logoutButton" title="Log out">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+    </aside>
 
- <section class="chat-scroll" id="messages"></section>
+    <section class="sidebar">
+      <header class="sidebar-header">
+        <div>
+          <p class="eyebrow">YOUR MESSAGES</p>
+          <h1>Chats<span class="online-dot"></span></h1>
+        </div>
+        <button class="icon-btn" title="New message">
+          <i class="fa-solid fa-pen-to-square"></i>
+        </button>
+      </header>
 
- <div class="composer-wrap">
-  <form class="composer" id="form">
-   <button type="button" class="tool-btn" id="emoji">
-    <i class="fa-solid fa-face-smile"></i>
-   </button>
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="searchInput" type="search" placeholder="Search conversations">
+      </div>
 
-   <button type="button" class="tool-btn" title="Attachment">
-    <i class="fa-solid fa-paperclip"></i>
-   </button>
+      <div class="filters">
+        <button class="filter active" data-filter="all">All</button>
+        <button class="filter" data-filter="unread">Unread</button>
+        <button class="filter" data-filter="groups">Groups</button>
+      </div>
 
-   <input id="message" placeholder="Write a message..." autocomplete="off">
+      <div id="chatList" class="chat-list"></div>
 
-   <button class="send" type="submit">
-    Send <i class="fa-solid fa-paper-plane"></i>
-   </button>
-  </form>
-  <div class="hint">Enter to send · Nezer Messenger</div>
- </div>
-</main>
+      <div class="sidebar-footer">
+        <div class="my-avatar" id="myAvatar">N</div>
+        <div class="my-details">
+          <strong id="myName">Nezer user</strong>
+          <span id="myEmail">Signed in</span>
+        </div>
+        <button class="icon-btn" id="footerLogout" title="Log out">
+          <i class="fa-solid fa-arrow-right-from-bracket"></i>
+        </button>
+      </div>
+    </section>
 
-</div>
+    <section class="chat-panel">
+      <header class="chat-header">
+        <div class="chat-person">
+          <div class="avatar" id="activeAvatar">A</div>
+          <div>
+            <h2 id="activeName">Choose a conversation</h2>
+            <p id="activeStatus">Your Nezer messages</p>
+          </div>
+        </div>
+        <div class="chat-actions">
+          <button class="icon-btn" title="Voice call">
+            <i class="fa-solid fa-phone"></i>
+          </button>
+          <button class="icon-btn" title="Video call">
+            <i class="fa-solid fa-video"></i>
+          </button>
+          <button class="icon-btn" title="More">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+        </div>
+      </header>
 
-<div class="toast" id="toast"></div>
+      <div id="messages" class="messages">
+        <div class="empty-state">
+          <div class="empty-icon"><i class="fa-solid fa-comments"></i></div>
+          <h2>Your conversations start here</h2>
+          <p>Select a conversation to see its messages.</p>
+        </div>
+      </div>
 
-<script src="script.js"></script>
+      <form id="messageForm" class="composer">
+        <button class="icon-btn" type="button" title="Attach file">
+          <i class="fa-solid fa-paperclip"></i>
+        </button>
+        <input id="messageInput" type="text"
+          placeholder="Write a message..." autocomplete="off" disabled>
+        <button class="icon-btn emoji-btn" type="button" title="Emoji">
+          <i class="fa-regular fa-face-smile"></i>
+        </button>
+        <button id="sendButton" class="send-btn" type="submit" disabled>
+          <i class="fa-solid fa-paper-plane"></i>
+        </button>
+      </form>
+      <p class="demo-note">Preview mode: chat messages are not yet stored or delivered to other users.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Supabase library must load before script.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js"></script>
 </body>
 </html>
